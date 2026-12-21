@@ -9,24 +9,12 @@
 
 **Out of scope:** other UI tests, performance, security scanning. This is a shared public practice site, so don't put load on it.
 
-## Progress
-
-Last updated 2026-12-21. The suite has 20 tests, and all of them pass locally.
-
-| Area | Done | Partial | To do | Total |
-|---|---|---|---|---|
-| Public endpoints | 2 | 1 | 7 | 10 |
-| Authentication | 7 | 1 | 1 | 9 |
-| Articles | 6 | 2 | 0 | 8 |
-| Comments, favorites, follows | 0 | 0 | 4 | 4 |
-| Mocked UI | 1 | 0 | 0 | 1 |
-| **Total** | **16** | **4** | **12** | **32** |
 
 ## How to read the tables
 
 - **Priority:** P1 = most important, P2 = next, P3 = extra practice.
 - **Expected:** ✔ = observed on the live API. **?** = assumption: check the real response before asserting it.
-- **Status:** Done = the test covers the check. Partial = a test exists but misses part of the check (see [Gaps](#gaps-in-existing-tests)). To do = no test yet.
+- **Status:** Done = the test covers the check. Partial = a test exists but misses part of the check (see [Gaps](#gaps-in-existing-tests)). Manual = a test exists but is skipped unless you turn it on. To do = no test yet.
 
 ## Test cases
 
@@ -49,7 +37,7 @@ PUB-1 is currently in `tests/social.spec.ts`, and PUB-2 is in `tests/articles.sp
 
 ### 2. Authentication: `tests/authentication.spec.ts`
 
-AUTH-2, 3, 4 and 9 are one data-driven test using `invalidLogins`. AUTH-6 and 7 are another, using `InvalidTokens`. Both data sets are in `test-data/loginData.ts`.
+AUTH-2, 3, 4 and 9 are one data-driven test using `invalidLogins`. AUTH-6 and 7 are another, using `InvalidTokens`. Both data sets are in `test-data/loginData.ts`. AUTH-8, 10, 11 and 12 are a third, using `invalidRegistrations` in `test-data/registrationData.ts`.
 
 | ID | Request | Check | Expected | Priority | Status |
 |---|---|---|---|---|---|
@@ -60,10 +48,15 @@ AUTH-2, 3, 4 and 9 are one data-driven test using `invalidLogins`. AUTH-6 and 7 
 | AUTH-5 | `GET user`, valid token | Email matches the logged-in user; `user.token` is not empty (it differs from the token sent) | 200 ✔ | P1 | Done |
 | AUTH-6 | `GET user`, no token | `message` is `missing authorization credentials` | 401 ✔ | P1 | Done |
 | AUTH-7 | `GET user`, invalid token | `message` is `missing authorization credentials` | 401 ✔ | P2 | Partial |
-| AUTH-8 | `POST users`, all fields empty | Errors for email, username and password | 422 ✔ | P2 | To do |
+| AUTH-8 | `POST users`, all fields empty | `errors.email`, `errors.username` and `errors.password` are each `["can't be blank"]` | 422 ✔ | P2 | Done |
 | AUTH-9 | `POST users/login`, empty email and password | Only `errors.email` is returned: `["can't be blank"]` | 422 ✔ | P2 | Done |
+| AUTH-10 | `POST users`, empty email | Only `errors.email` is returned: `["can't be blank"]` | 422 ✔ | P2 | Done |
+| AUTH-11 | `POST users`, empty username | Only `errors.username` is returned: `["can't be blank"]` | 422 ✔ | P2 | Done |
+| AUTH-12 | `POST users`, empty password | Only `errors.password` is returned: `["can't be blank"]` | 422 ✔ | P2 | Done |
+| AUTH-13 | `POST users`, email already used | Only `errors.email` is returned: `["has already been taken"]` | 422 ✔ | P2 | Done |
+| AUTH-14 | `POST users`, valid data | Email and username match; `user.token` is not empty | 201 ? | P3 | Manual |
 
-Successful registration isn't automated: each run would leave another account on the shared site.
+AUTH-14 is skipped by default, because each run leaves another account on the shared site. To run it, set the `RUN_REGISTRATION` environment variable to `1`.
 
 ### 3. Articles: `tests/articles.spec.ts`
 
@@ -118,11 +111,11 @@ Use an article created by the test.
 ## Next steps
 
 1. Close the four gaps above.
-2. Add `CONDUIT_EMAIL` and `CONDUIT_PASSWORD` to the GitHub secrets and to `env` in `playwright.yml`. AUTH-1 and AUTH-5 need them in CI.
+2. Add `CONDUIT_EMAIL` and `CONDUIT_PASSWORD` to the GitHub secrets and to `env` in `playwright.yml`. AUTH-1, AUTH-5 and AUTH-13 need them in CI.
 3. Write PUB-3, the last P1 test.
 4. Move article cleanup into `afterEach`.
-5. Write the remaining P2 tests: PUB-4 to PUB-7, AUTH-8, and SOC-1 to SOC-3.
-6. Write the P3 tests: PUB-8, PUB-9 and SOC-4.
+5. Write the remaining P2 tests: PUB-4 to PUB-7, and SOC-1 to SOC-3.
+6. Write the P3 tests: PUB-8, PUB-9 and SOC-4. Run AUTH-14 once to confirm its status code.
 7. Replace the saved token with a login at the start of each run, so an expired token can't break the tests.
 
 ## Done when

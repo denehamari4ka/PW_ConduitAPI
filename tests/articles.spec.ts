@@ -8,7 +8,8 @@ test("Get an Articles", async ({ request }) => {
   const getArtickleResponseJSON = await getArticleResponse.json();
   console.log(getArtickleResponseJSON);
   expect(getArticleResponse.status()).toEqual(200);
-  expect(getArtickleResponseJSON.articlesCount).toEqual(10);
+  expect(getArtickleResponseJSON.articles.length).toBeGreaterThan(0);
+  expect(typeof getArtickleResponseJSON.articlesCount).toEqual("number");
 });
 
 test("Create an Article with Token", async ({ request }) => {
@@ -34,8 +35,16 @@ test("Create an Article with Token", async ({ request }) => {
   expect(newArticleResponse.status()).toEqual(201);
   expect(newArticleResponseJSON.article.title).toEqual(title);
 
-  // Clean up: delete the article this test created
+  // Check that the article was really saved
   const slug = newArticleResponseJSON.article.slug;
+  const getResponse = await request.get(
+    `https://conduit-api.bondaracademy.com/api/articles/${slug}`,
+  );
+  expect(getResponse.status()).toEqual(200);
+  const getResponseJSON = await getResponse.json();
+  expect(getResponseJSON.article.title).toEqual(title);
+
+  // Clean up: delete the article this test created
   await request.delete(
     `https://conduit-api.bondaracademy.com/api/articles/${slug}`,
     {
@@ -134,6 +143,12 @@ test("Delete an Article with Token", async ({ request }) => {
     },
   );
   expect(deleteArticleResponse.status()).toEqual(204);
+
+  // 3. Check that the article is really gone
+  const getResponse = await request.get(
+    `https://conduit-api.bondaracademy.com/api/articles/${slug}`,
+  );
+  expect(getResponse.status()).toEqual(404);
 });
 
 test("Create an Article without Token", async ({ request }) => {

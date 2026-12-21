@@ -14,7 +14,7 @@
 
 - **Priority:** P1 = most important, P2 = next, P3 = extra practice.
 - **Expected:** ✔ = observed on the live API. **?** = assumption: check the real response before asserting it.
-- **Status:** Done = the test covers the check. Partial = a test exists but misses part of the check (see [Gaps](#gaps-in-existing-tests)). Manual = a test exists but is skipped unless you turn it on. To do = no test yet.
+- **Status:** Done = the test covers the check. Partial = a test exists but misses part of the check. Manual = a test exists but is skipped unless you turn it on. To do = no test yet.
 
 ## Test cases
 
@@ -25,7 +25,7 @@ PUB-1 is currently in `tests/social.spec.ts`, and PUB-2 is in `tests/articles.sp
 | ID | Request | Check | Expected | Priority | Status |
 |---|---|---|---|---|---|
 | PUB-1 | `GET tags` | First tag is `Test` | 200 ✔ | P1 | Done |
-| PUB-2 | `GET articles` | `articles` is a non-empty list; `articlesCount` is a number | 200 ✔ | P1 | Partial |
+| PUB-2 | `GET articles` | `articles` is a non-empty list; `articlesCount` is a number | 200 ✔ | P1 | Done |
 | PUB-3 | `GET articles/{slug}`, slug taken from the list | Returned slug matches the requested one | 200 ✔ | P1 | To do |
 | PUB-4 | `GET articles?tag=Test` | Every article has `Test` in `tagList` | 200 ✔ (check tags ?) | P2 | To do |
 | PUB-5 | `GET articles?tag={unknown}` | Empty `articles`, `articlesCount` is 0 | 200 ✔ | P2 | To do |
@@ -47,7 +47,7 @@ AUTH-2, 3, 4 and 9 are one data-driven test using `invalidLogins`. AUTH-6 and 7 
 | AUTH-4 | `POST users/login`, empty password | `errors.password` is `["can't be blank"]` | 422 ✔ | P2 | Done |
 | AUTH-5 | `GET user`, valid token | Email matches the logged-in user; `user.token` is not empty (it differs from the token sent) | 200 ✔ | P1 | Done |
 | AUTH-6 | `GET user`, no token | `message` is `missing authorization credentials` | 401 ✔ | P1 | Done |
-| AUTH-7 | `GET user`, invalid token | `message` is `missing authorization credentials` | 401 ✔ | P2 | Partial |
+| AUTH-7 | `GET user`, invalid token | `message` is `missing authorization credentials` | 401 ✔ | P2 | Done |
 | AUTH-8 | `POST users`, all fields empty | `errors.email`, `errors.username` and `errors.password` are each `["can't be blank"]` | 422 ✔ | P2 | Done |
 | AUTH-9 | `POST users/login`, empty email and password | Only `errors.email` is returned: `["can't be blank"]` | 422 ✔ | P2 | Done |
 | AUTH-10 | `POST users`, empty email | Only `errors.email` is returned: `["can't be blank"]` | 422 ✔ | P2 | Done |
@@ -64,9 +64,9 @@ All need a token unless noted.
 
 | ID | Request | Check | Expected | Priority | Status |
 |---|---|---|---|---|---|
-| ART-1 | `POST articles` | Response has the title sent; `GET` by slug finds the article | 201 ✔ | P1 | Partial |
+| ART-1 | `POST articles` | Response has the title sent; `GET` by slug finds the article | 201 ✔ | P1 | Done |
 | ART-2 | `PUT articles/{slug}` | Title is updated. The slug changes with the title, so clean up using the returned one | 200 ✔ | P1 | Done |
-| ART-3 | `DELETE articles/{slug}` | A following `GET` returns 404 | 204 ✔ | P1 | Partial |
+| ART-3 | `DELETE articles/{slug}` | A following `GET` returns 404 | 204 ✔ | P1 | Done |
 | ART-4 | `POST articles`, no token | `message` is `missing authorization credentials` | 401 ✔ | P1 | Done |
 | ART-5 | `DELETE articles/{slug}`, no token | Rejected. The test uses its own article | 401 ✔ | P2 | Done |
 | ART-6 | `POST articles`, empty title | `errors.title` is `["can't be blank"]` | 422 ✔ | P2 | Done |
@@ -90,15 +90,6 @@ Use an article created by the test.
 |---|---|---|---|---|
 | UI-1 | Open the home page with `GET tags` mocked to return `["Playwright"]` | The sidebar shows the `Playwright` tag | P3 | Done |
 
-## Gaps in existing tests
-
-| ID | Gap | Fix |
-|---|---|---|
-| AUTH-7 | The invalid-token case has `authorization: ""` in `loginData.ts`, so it repeats AUTH-6 | Use a wrong value, such as `"Token invalid"` |
-| PUB-2 | Asserts `articlesCount` is exactly 10, which can change on a shared site | Check that `articles` is not empty and `articlesCount` is a number |
-| ART-1 | Checks only the `POST` response | Add a `GET` by slug and compare the title |
-| ART-3 | Checks only the 204 status | Add a `GET` by slug and expect 404 |
-
 ## Test data rules
 
 1. Use one dedicated practice account. Keep `CONDUIT_TOKEN`, `CONDUIT_EMAIL` and `CONDUIT_PASSWORD` in `.env` locally and in GitHub secrets for CI. Never commit them.
@@ -110,13 +101,11 @@ Use an article created by the test.
 
 ## Next steps
 
-1. Close the four gaps above.
-2. Add `CONDUIT_EMAIL` and `CONDUIT_PASSWORD` to the GitHub secrets and to `env` in `playwright.yml`. AUTH-1, AUTH-5 and AUTH-13 need them in CI.
-3. Write PUB-3, the last P1 test.
-4. Move article cleanup into `afterEach`.
-5. Write the remaining P2 tests: PUB-4 to PUB-7, and SOC-1 to SOC-3.
-6. Write the P3 tests: PUB-8, PUB-9 and SOC-4. Run AUTH-14 once to confirm its status code.
-7. Replace the saved token with a login at the start of each run, so an expired token can't break the tests.
+1. Write PUB-3, the last P1 test.
+2. Move article cleanup into `afterEach`.
+3. Write the remaining P2 tests: PUB-4 to PUB-7, and SOC-1 to SOC-3.
+4. Write the P3 tests: PUB-8, PUB-9 and SOC-4. Run AUTH-14 once to confirm its status code.
+5. Replace the saved token with a login at the start of each run, so an expired token can't break the tests.
 
 ## Done when
 

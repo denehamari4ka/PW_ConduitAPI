@@ -37,8 +37,8 @@ export const InvalidTokens = [
     message: "missing authorization credentials",
   },
   {
-    name: "ivalid token",
-    authorization: "",
+    name: "invalid token",
+    authorization: "Token invalid",
     status: 401,
     message: "missing authorization credentials",
   },
